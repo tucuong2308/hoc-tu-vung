@@ -1,0 +1,8 @@
+desktop/.env
+desktop/output/
+desktop/.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+app/node_modules/
+app/dist/
