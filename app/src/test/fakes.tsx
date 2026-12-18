@@ -2,6 +2,9 @@ import type { ComponentChild } from 'preact';
 import { render } from '@testing-library/preact';
 import { vi } from 'vitest';
 import { ServicesContext, makeApiFor, type Services } from '../services';
+import { createDemoApi } from '../demo';
+import { memoryKV } from '../kv';
+import { createStore } from '../store';
 import type { Lesson, Word } from '../types';
 
 export const TODAY = '2026-12-18';
@@ -14,8 +17,17 @@ export function fakeServices(over: Partial<Services> = {}): Services {
     makeApi: makeApiFor,
     today: () => TODAY,
     now: () => NOW,
+    store: createStore({ kv: memoryKV(), api: () => createDemoApi(), now: () => NOW }),
     ...over,
   };
+}
+
+/** Services whose store is already initialised and loaded with the demo snapshot. */
+export async function demoServices(over: Partial<Services> = {}): Promise<Services> {
+  const services = fakeServices(over);
+  await services.store.init();
+  await services.store.refresh();
+  return services;
 }
 
 export function renderWith(ui: ComponentChild, services: Services) {

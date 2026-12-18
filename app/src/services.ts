@@ -3,6 +3,7 @@ import { useContext } from 'preact/hooks';
 import { createApi, type Api } from './api';
 import { createDemoApi, DEMO_URL } from './demo';
 import type { AppSettings } from './settings';
+import type { Store } from './store';
 
 export interface Services {
   settings: AppSettings;
@@ -10,6 +11,7 @@ export interface Services {
   makeApi(cfg: { url: string; secret: string }): Api;
   today(): string;
   now(): string;
+  store: Store;
 }
 
 export function makeApiFor(cfg: { url: string; secret: string }): Api {
