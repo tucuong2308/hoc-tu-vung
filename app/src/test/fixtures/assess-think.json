@@ -1,0 +1,20 @@
+{
+  "RecognitionStatus": "Success",
+  "DisplayText": "Tink.",
+  "NBest": [
+    {
+      "PronunciationAssessment": { "AccuracyScore": 58, "PronScore": 66 },
+      "Words": [
+        {
+          "Word": "think",
+          "Phonemes": [
+            { "Phoneme": "θ", "PronunciationAssessment": { "AccuracyScore": 12, "NBestPhonemes": [{ "Phoneme": "t", "Score": 92 }, { "Phoneme": "θ", "Score": 20 }] } },
+            { "Phoneme": "ɪ", "PronunciationAssessment": { "AccuracyScore": 95, "NBestPhonemes": [{ "Phoneme": "ɪ", "Score": 95 }] } },
+            { "Phoneme": "ŋ", "PronunciationAssessment": { "AccuracyScore": 72, "NBestPhonemes": [{ "Phoneme": "n", "Score": 60 }, { "Phoneme": "ŋ", "Score": 55 }] } },
+            { "Phoneme": "k", "PronunciationAssessment": { "AccuracyScore": 90, "NBestPhonemes": [{ "Phoneme": "k", "Score": 90 }] } }
+          ]
+        }
+      ]
+    }
+  ]
+}

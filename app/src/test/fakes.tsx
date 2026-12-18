@@ -18,6 +18,10 @@ export function fakeServices(over: Partial<Services> = {}): Services {
     today: () => TODAY,
     now: () => NOW,
     audio: { play: vi.fn(async () => {}) },
+    speech: {
+      record: vi.fn(async () => { throw new Error('speech.record not faked'); }),
+      assess: vi.fn(async () => { throw new Error('speech.assess not faked'); }),
+    },
     store: createStore({ kv: memoryKV(), api: () => createDemoApi(), now: () => NOW }),
     ...over,
   };

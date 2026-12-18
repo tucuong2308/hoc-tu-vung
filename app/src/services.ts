@@ -6,6 +6,13 @@ import { createDemoApi, DEMO_URL } from './demo';
 import type { AppSettings } from './settings';
 import type { Store } from './store';
 import type { AudioPlayer } from './audio';
+import type { Recording } from './recorder';
+import type { Assessment } from './phonemes';
+
+export interface SpeechService {
+  record(maxMs: number): Promise<{ stop(): void; result: Promise<Recording> }>;
+  assess(wav: ArrayBuffer, referenceText: string): Promise<Assessment>;
+}
 
 export interface Services {
   settings: AppSettings;
@@ -15,6 +22,7 @@ export interface Services {
   now(): string;
   store: Store;
   audio: AudioPlayer;
+  speech: SpeechService;
 }
 
 export function makeApiFor(cfg: { url: string; secret: string }): Api {

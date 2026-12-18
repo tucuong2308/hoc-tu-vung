@@ -1,6 +1,7 @@
-import {
-  SpeechConfig, SpeechSynthesizer, SpeechSynthesisOutputFormat, ResultReason,
-} from 'microsoft-cognitiveservices-speech-sdk';
+import * as sdk from 'microsoft-cognitiveservices-speech-sdk';
+import { NoSpeechError } from './phonemes';
+
+const { SpeechConfig, SpeechSynthesizer, SpeechSynthesisOutputFormat, ResultReason } = sdk;
 
 export interface Token { token: string; region: string }
 export interface TokenCache {
@@ -43,4 +44,31 @@ export function synthesize(text: string, tok: Token, voice = 'en-US-JennyNeural'
       (err) => { synth.close(); reject(new Error(String(err))); },
     );
   });
+}
+
+/** Scores a 16 kHz mono WAV against the reference text; returns Azure's raw JSON. */
+export async function assessPronunciation(wav: ArrayBuffer, referenceText: string, tok: Token): Promise<unknown> {
+  const speechConfig = sdk.SpeechConfig.fromAuthorizationToken(tok.token, tok.region);
+  speechConfig.speechRecognitionLanguage = 'en-US';
+  const audioConfig = sdk.AudioConfig.fromWavFileInput(new File([wav], 'rec.wav', { type: 'audio/wav' }));
+  const config = new sdk.PronunciationAssessmentConfig(
+    referenceText,
+    sdk.PronunciationAssessmentGradingSystem.HundredMark,
+    sdk.PronunciationAssessmentGranularity.Phoneme,
+    false,
+  );
+  config.phonemeAlphabet = 'IPA';
+  config.nbestPhonemeCount = 5;
+  const recognizer = new sdk.SpeechRecognizer(speechConfig, audioConfig);
+  config.applyTo(recognizer);
+  try {
+    const r = await new Promise<sdk.SpeechRecognitionResult>(
+      (resolve, reject) => recognizer.recognizeOnceAsync(resolve, (e) => reject(new Error(String(e)))),
+    );
+    if (r.reason === sdk.ResultReason.NoMatch) throw new NoSpeechError();
+    if (r.reason === sdk.ResultReason.Canceled) throw new Error(sdk.CancellationDetails.fromResult(r).errorDetails);
+    return JSON.parse(r.properties.getProperty(sdk.PropertyId.SpeechServiceResponse_JsonResult));
+  } finally {
+    recognizer.close();
+  }
 }

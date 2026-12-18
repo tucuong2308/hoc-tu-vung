@@ -4,7 +4,10 @@ import { idbKV } from './kv';
 import { createStore, startAutoSync } from './store';
 import { loadSettings, saveSettings } from './settings';
 import { ServicesContext, makeApiFor, now, today, type Services } from './services';
-import { createTokenCache } from './azure';
+import { createTokenCache, assessPronunciation } from './azure';
+import { startRecording } from './recorder';
+import { parseAssessment } from './phonemes';
+import { ApiError } from './api';
 import { createAudio, browserAudioDeps } from './audio';
 import './styles.css';
 
@@ -29,6 +32,13 @@ const services: Services = {
   now,
   store,
   audio,
+  speech: {
+    record: startRecording,
+    assess: async (wav, text) => {
+      if (!api) throw new ApiError('NOT_CONFIGURED', 'Chưa cấu hình Azure');
+      return parseAssessment(await assessPronunciation(wav, text, await tokens.get()));
+    },
+  },
 };
 
 void store.init().then(() => {
