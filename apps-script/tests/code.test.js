@@ -74,3 +74,28 @@ test('azureToken + lỗi máy chủ', () => {
   const store = { ...memStore(), read: () => { throw new Error('boom'); } };
   assert.deepEqual(run({ action: 'getAll' }, { store }), { ok: false, code: 'SERVER', error: 'boom' });
 });
+
+const fakeSpreadsheet = (tab, maxRows, lastRow) => {
+  const log = { insert: [], formats: [], values: [] };
+  const sheet = {
+    getMaxRows: () => maxRows, getLastRow: () => lastRow, getMaxColumns: () => 20,
+    insertRowsAfter: (after, n) => { log.insert.push([after, n]); maxRows += n; },
+    getRange: (r, c, nr, nc) => ({
+      setNumberFormat: (f) => { log.formats.push({ r, c, nr, nc, f }); },
+      setValues: (v) => { log.values.push({ r, c, nr, nc, v, maxRows }); },
+      clearContent: () => {},
+    }),
+  };
+  return { log, ss: { getSheetByName: (n) => (n === tab ? sheet : null) } };
+};
+test('createSheetStore.append: tăng số dòng khi vượt getMaxRows và đặt định dạng văn bản cho cột chữ', () => {
+  const { log, ss } = fakeSpreadsheet('Lessons', 2, 2);
+  C.createSheetStore(ss).append('Lessons', [{ lesson_id: 'l1', word_count: 3, created_at: '2026-12-18' }]);
+  assert.deepEqual(log.insert, [[2, 1]]);
+  const cols = log.formats.filter((f) => f.f === '@').map((f) => f.c).sort((a, b) => a - b);
+  assert.deepEqual(cols, [1, 2, 3, 4, 6]); // cột 5 (word_count) là cột số
+  assert.ok(log.formats.every((f) => f.r === 3 && f.nr === 1));
+  assert.equal(log.values.length, 1);
+  assert.equal(log.values[0].r, 3);
+  assert.ok(log.values[0].maxRows >= 3); // đã tăng dòng trước khi ghi
+});

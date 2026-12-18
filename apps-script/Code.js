@@ -168,6 +168,9 @@ function createSheetStore(ss) {
   const write = (s, tab, objs, startRow) => {
     if (!objs.length) return;
     const rows = objs.map((o) => objectToRow(o, HEADERS[tab]));
+    const lastNeeded = startRow + rows.length - 1;
+    if (lastNeeded > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), lastNeeded - s.getMaxRows());
+    formatTextColumns_(s, tab, startRow, rows.length);
     s.getRange(startRow, 1, rows.length, HEADERS[tab].length).setValues(rows);
   };
   return {
@@ -198,6 +201,14 @@ function createSheetStore(ss) {
   };
 }
 
+// Đặt định dạng văn bản '@' cho các cột không phải cột số trong vùng đã cho,
+// để Sheets không tự đổi chuỗi giống ngày tháng thành Date.
+function formatTextColumns_(sheet, tab, startRow, numRows) {
+  HEADERS[tab].forEach((h, i) => {
+    if (NUMERIC_COLUMNS[tab].indexOf(h) === -1) sheet.getRange(startRow, i + 1, numRows, 1).setNumberFormat('@');
+  });
+}
+
 function createAzure(props) {
   const key = props.getProperty('AZURE_KEY');
   const region = props.getProperty('AZURE_REGION');
@@ -218,9 +229,7 @@ function setup() {
     const headers = HEADERS[tab];
     const s = ss.getSheetByName(tab) || ss.insertSheet(tab);
     s.setFrozenRows(1);
-    headers.forEach((h, i) => {
-      if (NUMERIC_COLUMNS[tab].indexOf(h) === -1) s.getRange(1, i + 1, s.getMaxRows(), 1).setNumberFormat('@');
-    });
+    formatTextColumns_(s, tab, 1, s.getMaxRows());
     s.getRange(1, 1, 1, headers.length).setValues([headers]);
   });
   const props = PropertiesService.getScriptProperties();
@@ -231,6 +240,6 @@ function setup() {
 if (typeof module !== 'undefined') {
   module.exports = {
     HEADERS, NUMERIC_COLUMNS, WRITE_ACTIONS,
-    checkSecret, sanitizeCell, rowsToObjects, objectToRow, mergeProgress, handleRequest,
+    checkSecret, sanitizeCell, rowsToObjects, objectToRow, mergeProgress, handleRequest, createSheetStore,
   };
 }
