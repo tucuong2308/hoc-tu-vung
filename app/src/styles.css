@@ -20,3 +20,6 @@ button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
 .match-btn.matched, .btn.disabled { opacity: .4; pointer-events: none; }
 .match-btn.shake { animation: shake .4s; border-color: #d1343b; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.mask span { display: inline-block; min-width: 1.2ch; margin: 0 .15rem; font-size: 1.5rem; font-family: monospace; }
+.bank { display: flex; flex-wrap: wrap; gap: .4rem; margin: .75rem 0; }
+.spell input { width: 100%; padding: .6rem; font-size: 1.1rem; margin-top: .25rem; }

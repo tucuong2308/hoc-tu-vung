@@ -4,6 +4,7 @@ import { Home } from './screens/Home';
 import { LessonView } from './screens/LessonView';
 import { Flashcards } from './screens/Flashcards';
 import { Matching } from './screens/Matching';
+import { Spelling } from './screens/Spelling';
 
 export function App() {
   const route = useRoute();
@@ -20,6 +21,7 @@ export function App() {
           : route.name === 'review' ? <Flashcards />
           : route.name === 'cards' ? <Flashcards lessonId={route.id} />
           : route.name === 'match' ? <Matching lessonId={route.id} />
+          : route.name === 'spell' ? <Spelling lessonId={route.id} />
           : route.name === 'home' ? <Home />
           : <p>Màn hình này sẽ có ở bước sau.</p>}
       </main>
