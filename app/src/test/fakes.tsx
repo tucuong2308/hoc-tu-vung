@@ -17,6 +17,7 @@ export function fakeServices(over: Partial<Services> = {}): Services {
     makeApi: makeApiFor,
     today: () => TODAY,
     now: () => NOW,
+    audio: { play: vi.fn(async () => {}) },
     store: createStore({ kv: memoryKV(), api: () => createDemoApi(), now: () => NOW }),
     ...over,
   };

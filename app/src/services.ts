@@ -5,6 +5,7 @@ import { todayLocal } from './dates';
 import { createDemoApi, DEMO_URL } from './demo';
 import type { AppSettings } from './settings';
 import type { Store } from './store';
+import type { AudioPlayer } from './audio';
 
 export interface Services {
   settings: AppSettings;
@@ -13,6 +14,7 @@ export interface Services {
   today(): string;
   now(): string;
   store: Store;
+  audio: AudioPlayer;
 }
 
 export function makeApiFor(cfg: { url: string; secret: string }): Api {

@@ -4,11 +4,16 @@ import { idbKV } from './kv';
 import { createStore, startAutoSync } from './store';
 import { loadSettings, saveSettings } from './settings';
 import { ServicesContext, makeApiFor, now, today, type Services } from './services';
+import { createTokenCache } from './azure';
+import { createAudio, browserAudioDeps } from './audio';
 import './styles.css';
 
 const settings = loadSettings();
 // Built once so demo mode keeps its in-memory progress across calls.
 const api = settings.url.trim() ? makeApiFor(settings) : null;
+// Shared token cache (reused by pronunciation scoring); rejects until an API is configured.
+const tokens = createTokenCache(() => (api ? api.azureToken() : Promise.reject(new Error('Chưa kết nối'))));
+const audio = createAudio(browserAudioDeps({ kv: idbKV, tokens }));
 const store = createStore({ kv: idbKV, api: () => api, now });
 
 const services: Services = {
@@ -23,6 +28,7 @@ const services: Services = {
   today,
   now,
   store,
+  audio,
 };
 
 void store.init().then(() => {
