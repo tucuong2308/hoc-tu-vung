@@ -3,6 +3,7 @@ import { useStoreState } from '../hooks';
 import { useServices } from '../services';
 import { href } from '../router';
 import { isMastered } from '../srs';
+import { canPlayMatching } from '../matching';
 
 export function LessonView({ lessonId }: { lessonId: string }) {
   const { store } = useServices();
@@ -18,7 +19,9 @@ export function LessonView({ lessonId }: { lessonId: string }) {
       <p>{words.length} từ · đã thuộc {mastered}</p>
       <nav class="row">
         <a class="btn" href={href({ name: 'cards', id: lessonId })}>Flashcard</a>
-        <a class="btn" href={href({ name: 'match', id: lessonId })}>Nối từ</a>
+        {canPlayMatching(words)
+          ? <a class="btn" href={href({ name: 'match', id: lessonId })}>Nối từ</a>
+          : <a class="btn disabled" aria-disabled="true">Nối từ</a>}
         <a class="btn" href={href({ name: 'spell', id: lessonId })}>Nghe-viết</a>
         <a class="btn" href={href({ name: 'speak', id: lessonId })}>Phát âm</a>
       </nav>

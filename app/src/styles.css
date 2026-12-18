@@ -14,3 +14,9 @@ button { padding: .6rem 1rem; font-size: 1rem; border-radius: 8px; border: 1px s
 button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
 .ok { color: #2a9d4b; }
 .error { color: #d1343b; }
+.match { display: flex; gap: 1rem; }
+.match .col { flex: 1; display: flex; flex-direction: column; gap: .5rem; }
+.match-btn.selected { border-color: #1f6feb; }
+.match-btn.matched, .btn.disabled { opacity: .4; pointer-events: none; }
+.match-btn.shake { animation: shake .4s; border-color: #d1343b; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
