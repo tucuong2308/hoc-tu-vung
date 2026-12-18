@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo bài học</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+  textarea { width: 100%; min-height: 12rem; box-sizing: border-box; }
+  label { display: block; margin-top: .8rem; font-weight: 600; }
+  input[type=text] { width: 100%; box-sizing: border-box; }
+  button { margin-top: 1rem; padding: .5rem 1.2rem; font-size: 1rem; }
+  #status { margin-top: 1rem; }
+  #status.error { color: #c00; }
+</style>
+</head>
+<body>
+<h1>Tạo bài học</h1>
+<form id="form">
+  <label for="text">Văn bản (lời bài hát hoặc đoạn văn)</label>
+  <textarea id="text" placeholder="Dán văn bản tiếng Anh vào đây"></textarea>
+  <label for="title">Tên bài</label>
+  <input type="text" id="title" placeholder="Bỏ trống để Gemini tự đặt">
+  <label for="level">Trình độ</label>
+  <select id="level">
+    {% for l in levels %}<option value="{{ l }}"{% if l == default_level %} selected{% endif %}>{{ l }}</option>
+    {% endfor %}
+  </select>
+  <label for="max_words">Số từ tối đa</label>
+  <input type="number" id="max_words" min="1" max="50" value="{{ default_max_words }}">
+  <button type="submit" id="go">Tạo bài học</button>
+</form>
+<div id="status"></div>
+<ul id="words"></ul>
+<script>
+const STEPS = {
+  gemini: "Đang phân tích văn bản bằng Gemini…",
+  dictionary: "Đang tra từ điển…",
+  saving: "Đang lưu lên Google Sheet…",
+  done: "Xong!"
+};
+const $ = (id) => document.getElementById(id);
+
+function show(msg, isError) {
+  $("status").textContent = msg;
+  $("status").className = isError ? "error" : "";
+}
+
+async function poll(jobId) {
+  try {
+    const job = await (await fetch("/api/jobs/" + jobId)).json();
+    if (job.status === "running") {
+      show(STEPS[job.step] || "Đang xử lý…", false);
+      return setTimeout(() => poll(jobId), 1500);
+    }
+    if (job.status === "done") {
+      show(STEPS.done, false);
+      for (const w of job.result.words) {
+        const li = document.createElement("li");
+        li.textContent = w.headword + " — " + w.meaning_vi;
+        $("words").appendChild(li);
+      }
+    } else {
+      show(job.error || "Có lỗi xảy ra.", true);
+    }
+  } catch (e) {
+    show("Mất kết nối tới trang: " + e.message, true);
+  }
+  $("go").disabled = false;
+}
+
+$("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("words").textContent = "";
+  $("go").disabled = true;
+  show(STEPS.gemini, false);
+  try {
+    const r = await fetch("/api/lessons", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        text: $("text").value, title: $("title").value,
+        level: $("level").value, max_words: $("max_words").value
+      })
+    });
+    const data = await r.json();
+    if (!r.ok) { show(data.error, true); $("go").disabled = false; return; }
+    poll(data.job_id);
+  } catch (e) {
+    show("Không gửi được yêu cầu: " + e.message, true);
+    $("go").disabled = false;
+  }
+});
+</script>
+</body>
+</html>
