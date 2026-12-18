@@ -1,6 +1,7 @@
 import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import { createApi, type Api } from './api';
+import { todayLocal } from './dates';
 import { createDemoApi, DEMO_URL } from './demo';
 import type { AppSettings } from './settings';
 import type { Store } from './store';
@@ -18,11 +19,8 @@ export function makeApiFor(cfg: { url: string; secret: string }): Api {
   return cfg.url.trim() === DEMO_URL ? createDemoApi() : createApi(cfg);
 }
 
-/** Local calendar date as YYYY-MM-DD. */
 export function today(): string {
-  const d = new Date();
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return todayLocal();
 }
 
 export function now(): string {
