@@ -9,7 +9,10 @@ import { startRecording } from './recorder';
 import { parseAssessment } from './phonemes';
 import { ApiError } from './api';
 import { createAudio, browserAudioDeps } from './audio';
+import { registerSW } from 'virtual:pwa-register';
 import './styles.css';
+
+registerSW({ immediate: true });
 
 const settings = loadSettings();
 // Built once so demo mode keeps its in-memory progress across calls.
