@@ -2,6 +2,7 @@ import { href, useRoute } from './router';
 import { Settings } from './screens/Settings';
 import { Home } from './screens/Home';
 import { LessonView } from './screens/LessonView';
+import { Flashcards } from './screens/Flashcards';
 
 export function App() {
   const route = useRoute();
@@ -15,6 +16,8 @@ export function App() {
       <main>
         {route.name === 'settings' ? <Settings />
           : route.name === 'lesson' ? <LessonView lessonId={route.id} />
+          : route.name === 'review' ? <Flashcards />
+          : route.name === 'cards' ? <Flashcards lessonId={route.id} />
           : route.name === 'home' ? <Home />
           : <p>Màn hình này sẽ có ở bước sau.</p>}
       </main>
