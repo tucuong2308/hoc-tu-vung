@@ -5,7 +5,7 @@ import { normalizeSnapshot } from './parse';
 import { WORD_FIELDS, PROGRESS_FIELDS } from './types';
 import { DEMO_RAW } from './demo';
 
-const code = readFileSync(resolve(process.cwd(), '../apps-script/Code.js'), 'utf8');
+const code = readFileSync(resolve(import.meta.dirname, '../../apps-script/Code.js'), 'utf8');
 const cols = (tab: string) =>
   [...code.match(new RegExp(tab + ':\\s*\\[([^\\]]*)\\]'))![1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
 
