@@ -73,3 +73,75 @@ it('mergeProgress; tự đồng bộ sau 30 giây', async () => {
   expect(flush).toHaveBeenCalled();
   stop(); vi.useRealTimers();
 });
+
+it('refresh cũ không xoá tiến độ vừa được flush xác nhận', async () => {
+  const { store, api } = setup();
+  await store.init(); await store.refresh();
+  await store.record(P('w1', 2, '2026-12-18T09:00:00.000Z'));
+  const stale = structuredClone(await api.getAll());
+  let resolveStale!: () => void;
+  vi.spyOn(api, 'getAll').mockImplementationOnce(() => new Promise((r) => { resolveStale = () => r(stale); }));
+  const r = store.refresh();
+  await store.flush();
+  resolveStale(); await r;
+  expect(store.getState().progress.get('w1')?.box).toBe(2);
+  expect(store.getState().snapshot.progress.map((p) => p.word_id)).toContain('w1');
+});
+
+it('setStatus xếp hàng trước khi gọi API nên còn nguyên nếu app bị tắt giữa chừng', async () => {
+  const kv = memoryKV();
+  const { store, api } = setup(kv);
+  let release!: () => void;
+  const set = vi.spyOn(api, 'setWordStatus').mockImplementationOnce(() => new Promise((r) => { release = () => r(true); }));
+  await store.init(); await store.refresh();
+  const p = store.setStatus('w2', 'known');
+  await vi.waitFor(() => expect(set).toHaveBeenCalled());
+  expect(store.pendingCount()).toBe(1);
+  const b = setup(kv, api).store;
+  await b.init();
+  expect(b.pendingCount()).toBe(1);
+  release(); await p;
+  expect(store.pendingCount()).toBe(0);
+});
+
+it('setStatus thành công với giá trị cũ không xoá giá trị mới đang chờ', async () => {
+  const { store, api } = setup();
+  let release!: () => void;
+  const set = vi.spyOn(api, 'setWordStatus')
+    .mockImplementationOnce(() => new Promise((r) => { release = () => r(true); }))
+    .mockRejectedValueOnce(new ApiError('NETWORK', 'x'));
+  await store.init(); await store.refresh();
+  const first = store.setStatus('w2', 'known');
+  await vi.waitFor(() => expect(set).toHaveBeenCalledTimes(1));
+  await store.setStatus('w2', 'active');
+  release(); await first;
+  expect(store.pendingCount()).toBe(1);
+  expect(store.getState().snapshot.words.find((w) => w.word_id === 'w2')?.status).toBe('active');
+});
+
+it('flush không gửi trạng thái đã bị đổi trong lúc đang gửi', async () => {
+  const { store, api } = setup();
+  let release!: () => void;
+  const set = vi.spyOn(api, 'setWordStatus')
+    .mockRejectedValueOnce(new ApiError('NETWORK', 'x'))
+    .mockRejectedValueOnce(new ApiError('NETWORK', 'x'))
+    .mockImplementationOnce(() => new Promise((r) => { release = () => r(true); }))
+    .mockRejectedValueOnce(new ApiError('NETWORK', 'x'));
+  await store.init(); await store.refresh();
+  await store.setStatus('w2', 'known');
+  await store.setStatus('w3', 'known');
+  const f = store.flush();
+  await vi.waitFor(() => expect(set).toHaveBeenCalledTimes(3));
+  await store.setStatus('w3', 'active');
+  release(); await f;
+  expect(set.mock.calls.filter((c) => c[0] === 'w3' && c[1] === 'known')).toHaveLength(1);
+});
+
+it('init không ném lỗi khi KV hỏng; refresh vẫn tải được dữ liệu', async () => {
+  const kv = { ...memoryKV(), get: () => Promise.reject(new Error('idb')) } as unknown as ReturnType<typeof memoryKV>;
+  const { store } = setup(kv);
+  await expect(store.init()).resolves.toBeUndefined();
+  expect(store.getState().error).toBe('Không đọc được dữ liệu đã lưu trên máy.');
+  await store.refresh();
+  expect(store.getState().snapshot.words).toHaveLength(6);
+});

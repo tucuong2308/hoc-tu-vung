@@ -72,20 +72,29 @@ export function createStore(deps: StoreDeps): Store {
   const rebuildProgress = () => {
     progress = new Map(mergeProgress(snapshot.progress, [...pending.values()]).map((p) => [p.word_id, p]));
   };
-  const applyStatuses = () => {
-    if (!pendingStatus.size) return;
-    snapshot = { ...snapshot, words: snapshot.words.map((w) => (pendingStatus.has(w.word_id) ? { ...w, status: pendingStatus.get(w.word_id)! } : w)) };
+  /** Applies queued statuses to the words; `earlier` entries lose to the current queue. */
+  const applyStatuses = (earlier: Map<string, Status> = new Map()) => {
+    const all = new Map([...earlier, ...pendingStatus]);
+    if (!all.size) return;
+    snapshot = { ...snapshot, words: snapshot.words.map((w) => (all.has(w.word_id) ? { ...w, status: all.get(w.word_id)! } : w)) };
   };
   const savePending = () => deps.kv.set(PENDING_KEY, [...pending.values()]);
   const savePendingStatus = () => deps.kv.set(PENDING_STATUS_KEY, [...pendingStatus]);
   const saveSnapshot = () => deps.kv.set(SNAPSHOT_KEY, snapshot);
 
   async function init() {
-    const [snap, pend, pendSt] = await Promise.all([
-      deps.kv.get<Snapshot>(SNAPSHOT_KEY),
-      deps.kv.get<Progress[]>(PENDING_KEY),
-      deps.kv.get<[string, Status][]>(PENDING_STATUS_KEY),
-    ]);
+    let snap: Snapshot | undefined, pend: Progress[] | undefined, pendSt: [string, Status][] | undefined;
+    try {
+      [snap, pend, pendSt] = await Promise.all([
+        deps.kv.get<Snapshot>(SNAPSHOT_KEY),
+        deps.kv.get<Progress[]>(PENDING_KEY),
+        deps.kv.get<[string, Status][]>(PENDING_STATUS_KEY),
+      ]);
+    } catch {
+      error = 'Không đọc được dữ liệu đã lưu trên máy.';
+      emit();
+      return;
+    }
     if (snap) snapshot = snap;
     // Keep anything recorded before init() finished; the newer item wins.
     for (const p of mergeProgress(pend ?? [], [...pending.values()])) pending.set(p.word_id, p);
@@ -103,8 +112,13 @@ export function createStore(deps: StoreDeps): Store {
       return;
     }
     try {
-      snapshot = normalizeSnapshot(await api.getAll());
-      applyStatuses();
+      const statusesAtStart = new Map(pendingStatus);
+      const fetched = normalizeSnapshot(await api.getAll());
+      // Progress confirmed while getAll was in flight must survive a stale read: newer updated_at wins.
+      const ids = new Set(fetched.words.map((w) => w.word_id));
+      const held = snapshot.progress.filter((p) => ids.has(p.word_id));
+      snapshot = { ...fetched, progress: mergeProgress(fetched.progress, held) };
+      applyStatuses(statusesAtStart);
       rebuildProgress();
       error = null;
       lastSync = deps.now();
@@ -124,19 +138,31 @@ export function createStore(deps: StoreDeps): Store {
   }
 
   async function setStatus(word_id: string, status: Status) {
+    // Queue and persist before calling the API, so a page killed mid-call still re-sends it.
+    pendingStatus.set(word_id, status);
     snapshot = { ...snapshot, words: snapshot.words.map((w) => (w.word_id === word_id ? { ...w, status } : w)) };
     emit();
-    await saveSnapshot();
-    const api = deps.api();
     try {
-      if (!api) throw new Error(NOT_CONNECTED);
-      await api.setWordStatus(word_id, status);
-      if (!pendingStatus.delete(word_id)) return;
+      await Promise.all([saveSnapshot(), savePendingStatus()]);
     } catch {
-      pendingStatus.set(word_id, status);
+      error = 'Không lưu được dữ liệu trên máy.';
+      emit();
     }
+    const api = deps.api();
+    if (!api) return;
+    try {
+      await api.setWordStatus(word_id, status);
+    } catch {
+      return; // stays queued; flush retries it
+    }
+    if (pendingStatus.get(word_id) !== status) return; // a newer change is queued
+    pendingStatus.delete(word_id);
     emit();
-    await savePendingStatus();
+    try {
+      await savePendingStatus();
+    } catch {
+      /* the next successful write fixes the stored queue */
+    }
   }
 
   async function send() {
@@ -161,6 +187,7 @@ export function createStore(deps: StoreDeps): Store {
         await Promise.all([savePending(), saveSnapshot()]);
       }
       for (const [id, st] of sentStatus) {
+        if (pendingStatus.get(id) !== st) continue; // changed meanwhile; its own call handles it
         await api.setWordStatus(id, st);
         if (pendingStatus.get(id) === st) pendingStatus.delete(id);
         await savePendingStatus();
