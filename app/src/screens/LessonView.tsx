@@ -23,7 +23,6 @@ export function LessonView({ lessonId }: { lessonId: string }) {
           ? <a class="btn" href={href({ name: 'match', id: lessonId })}>Nối từ</a>
           : <a class="btn disabled" aria-disabled="true">Nối từ</a>}
         <a class="btn" href={href({ name: 'spell', id: lessonId })}>Nghe-viết</a>
-        <a class="btn" href={href({ name: 'speak', id: lessonId })}>Phát âm</a>
       </nav>
       <label>
         <input type="checkbox" checked={showKnown} onChange={(e) => setShowKnown((e.target as HTMLInputElement).checked)} />
