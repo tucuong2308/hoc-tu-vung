@@ -13,10 +13,16 @@
     "preact": "^11.3.0"
   },
   "devDependencies": {
+    "@fontsource/andika": "^5.3.1",
+    "@iconify-json/lucide": "^1.2.168",
+    "@iconify/tailwind4": "^1.2.3",
     "@preact/preset-vite": "^2.10.6",
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/preact": "^3.2.6",
+    "daisyui": "^5.8.3",
     "happy-dom": "^21.0.4",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vite-plugin-pwa": "^2.0.0",

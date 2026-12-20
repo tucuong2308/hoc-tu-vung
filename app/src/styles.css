@@ -1,25 +1,149 @@
-:root { color-scheme: light dark; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
-* { box-sizing: border-box; }
-body { margin: 0; line-height: 1.5; }
-.app { max-width: 720px; margin: 0 auto; padding: 0 1rem 2rem; }
-.topbar { display: flex; justify-content: space-between; align-items: center; padding: .75rem 0; border-bottom: 1px solid #8884; }
-.topbar a { color: inherit; text-decoration: none; }
-.brand { font-weight: 700; }
-.gear { font-size: 1.4rem; padding: .25rem .5rem; }
-.settings label { display: block; margin-top: 1rem; font-weight: 600; }
-.settings input { width: 100%; padding: .6rem; font-size: 1rem; margin-top: .25rem; }
-.hint { color: #888; font-size: .9rem; margin: .25rem 0 0; }
-.actions { display: flex; gap: .75rem; margin-top: 1.25rem; }
-button { padding: .6rem 1rem; font-size: 1rem; border-radius: 8px; border: 1px solid #8886; background: transparent; color: inherit; cursor: pointer; }
-button.primary { background: #1f6feb; border-color: #1f6feb; color: #fff; }
-.ok { color: #2a9d4b; }
-.error { color: #d1343b; }
-.match { display: flex; gap: 1rem; }
-.match .col { flex: 1; display: flex; flex-direction: column; gap: .5rem; }
-.match-btn.selected { border-color: #1f6feb; }
-.match-btn.matched, .btn.disabled { opacity: .4; pointer-events: none; }
-.match-btn.shake { animation: shake .4s; border-color: #d1343b; }
+@import '@fontsource/andika/latin-400.css';
+@import '@fontsource/andika/latin-700.css';
+@import '@fontsource/andika/latin-ext-400.css';
+@import '@fontsource/andika/latin-ext-700.css';
+@import '@fontsource/andika/vietnamese-400.css';
+@import '@fontsource/andika/vietnamese-700.css';
+@import 'tailwindcss';
+@plugin '@iconify/tailwind4';
+@plugin 'daisyui' { themes: false; }
+
+@plugin 'daisyui/theme' {
+  name: 'lop-hoc';
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #eef2ec;
+  --color-base-300: #d3dcd1;
+  --color-base-content: #1c2b25;
+  --color-primary: #1f5140;
+  --color-primary-content: #f6fbf7;
+  --color-secondary: #ffd75e;
+  --color-secondary-content: #1c2b25;
+  --color-accent: #1f5140;
+  --color-accent-content: #f6fbf7;
+  --color-neutral: #33443c;
+  --color-neutral-content: #f6fbf7;
+  --color-info: #2b6b8a;
+  --color-info-content: #ffffff;
+  --color-success: #23703f;
+  --color-success-content: #ffffff;
+  --color-warning: #8a5a0a;
+  --color-warning-content: #ffffff;
+  --color-error: #b3372b;
+  --color-error-content: #ffffff;
+  --radius-selector: 0.375rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.5rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin 'daisyui/theme' {
+  name: 'lop-hoc-toi';
+  prefersdark: true;
+  color-scheme: dark;
+  --color-base-100: #202b26;
+  --color-base-200: #141c18;
+  --color-base-300: #35443c;
+  --color-base-content: #e6eee8;
+  --color-primary: #9ad3b8;
+  --color-primary-content: #10201a;
+  --color-secondary: #ffd75e;
+  --color-secondary-content: #1c2b25;
+  --color-accent: #9ad3b8;
+  --color-accent-content: #10201a;
+  --color-neutral: #cfdad3;
+  --color-neutral-content: #1c2b25;
+  --color-info: #8cc4df;
+  --color-info-content: #10201a;
+  --color-success: #8fd6a6;
+  --color-success-content: #10201a;
+  --color-warning: #e8bd6d;
+  --color-warning-content: #1c2b25;
+  --color-error: #f09a8f;
+  --color-error-content: #2a100c;
+  --radius-selector: 0.375rem;
+  --radius-field: 0.5rem;
+  --radius-box: 0.5rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  /* Andika is drawn for people learning to read; it covers Vietnamese and IPA. */
+  --font-sans: 'Andika', ui-sans-serif, system-ui, sans-serif;
+  --color-board: #1f5140;
+  --color-board-tray: #163c2f;
+  --color-chalk: #f6fbf7;
+  --color-chalk-yellow: #ffd75e;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+  button, a { touch-action: manipulation; }
+}
+
+@layer components {
+  .app { @apply flex min-h-dvh flex-col; }
+  .topbar { @apply bg-board text-chalk; padding-top: env(safe-area-inset-top); }
+  .page { @apply mx-auto flex w-full max-w-xl flex-1 flex-col px-4; }
+  .screen { @apply flex flex-1 flex-col gap-5 pt-5; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); }
+  .screen:has(> .board:first-child) { @apply pt-0; }
+
+  /* The classroom board: runs edge to edge and joins the top bar. */
+  .board {
+    @apply relative bg-board text-chalk;
+    margin-inline: calc(50% - 50vw);
+    padding: 1rem calc(50vw - 50%) 1.75rem;
+    background-image:
+      linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+    background-size: 1.5rem 1.5rem;
+    background-position: center top;
+  }
+  /* Chalk tray; session progress is the chalk line lying on it. */
+  .tray { @apply absolute inset-x-0 bottom-0 h-1.5 bg-board-tray; }
+  .tray > span { @apply block h-full bg-chalk; transition: width 0.3s ease-out; }
+
+  .lyric { @apply text-2xl leading-snug text-pretty; }
+  .chalk-hit {
+    @apply font-bold text-chalk-yellow underline;
+    text-decoration-thickness: 0.09em;
+    text-underline-offset: 0.2em;
+  }
+
+  .actions { @apply sticky bottom-0 z-10 mt-auto grid gap-2 bg-base-200 pt-3; padding-bottom: calc(0.75rem + env(safe-area-inset-bottom)); }
+  .screen:has(> .actions) { @apply pb-0; }
+
+  .slots { @apply flex flex-wrap justify-center gap-x-5 gap-y-3 text-3xl font-bold; }
+  .slots .slot-word { @apply flex max-w-full justify-center gap-1; }
+  .slots .slot { @apply min-w-0 border-b-2 border-chalk/50 text-center; flex: 0 1 1.6rem; }
+  .slots .slot.empty { color: transparent; }
+  .slots .gap { @apply w-0 overflow-hidden; }
+
+  .tile { @apply min-h-14 w-full cursor-pointer rounded-field border border-base-300 bg-base-100 px-2 py-2 text-base leading-tight; }
+  .tile.selected { @apply border-chalk-yellow bg-chalk-yellow font-bold text-[#1c2b25]; }
+  .tile.matched { @apply pointer-events-none border-transparent bg-transparent text-success line-through opacity-60; }
+  .tile.shake { @apply border-error text-error; animation: shake 0.4s; }
+
+  .reveal { animation: reveal 0.22s ease-out; }
+  .good { @apply text-success; }
+  .ok { @apply text-warning; }
+  .bad { @apply text-error; }
+}
+
+/* Outside the layers so these win over daisyUI's own page and button colours. */
+html, body { background: var(--color-base-200); }
+.board .btn-ghost { background: rgb(255 255 255 / 0.12); border-color: transparent; color: inherit; }
+.board .btn-chalk { background: var(--color-chalk); border-color: var(--color-chalk); color: var(--color-board); }
+.board :focus-visible, .topbar :focus-visible { outline-color: var(--color-chalk-yellow); }
+
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-.mask span { display: inline-block; min-width: 1.2ch; margin: 0 .15rem; font-size: 1.5rem; font-family: monospace; }
-.bank { display: flex; flex-wrap: wrap; gap: .4rem; margin: .75rem 0; }
-.spell input { width: 100%; padding: .6rem; font-size: 1.1rem; margin-top: .25rem; }
+@keyframes reveal { from { opacity: 0; transform: translateY(-0.5rem); } }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

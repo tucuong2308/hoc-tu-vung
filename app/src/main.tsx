@@ -44,15 +44,15 @@ const services: Services = {
   },
 };
 
+// Render after the saved data is loaded: practice screens build their session from it on first render.
 void store.init().then(() => {
+  render(
+    <ServicesContext.Provider value={services}>
+      <App />
+    </ServicesContext.Provider>,
+    document.getElementById('app')!,
+  );
   void store.refresh();
   void store.flush();
 });
 startAutoSync(store);
-
-render(
-  <ServicesContext.Provider value={services}>
-    <App />
-  </ServicesContext.Provider>,
-  document.getElementById('app')!,
-);

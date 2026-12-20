@@ -5,7 +5,8 @@ import { createSession, type Session } from '../session';
 import { review, todayQueue, type Grade } from '../srs';
 import { markNewIntroduced, newIntroducedToday } from '../daily';
 import { newProgress } from '../types';
-import { WordFront } from '../components/WordFront';
+import { Board } from '../components/Board';
+import { WordBoard, WordEnglish } from '../components/WordFront';
 
 export function Flashcards({ lessonId }: { lessonId?: string }) {
   const { store, settings, today, now } = useServices();
@@ -25,9 +26,13 @@ export function Flashcards({ lessonId }: { lessonId?: string }) {
 
   if (!word) {
     return (
-      <section>
-        {session.reviewed() === 0 ? <p>Không có thẻ nào cần ôn hôm nay.</p> : <h2>{`Xong! Đã ôn ${session.reviewed()} thẻ`}</h2>}
-        <a class="btn" href={href({ name: 'home' })}>Về trang chủ</a>
+      <section class="screen">
+        <Board progress={session.reviewed() === 0 ? 0 : 1}>
+          {session.reviewed() === 0
+            ? <p class="lyric">Không có thẻ nào cần ôn hôm nay.</p>
+            : <h2 class="lyric font-bold">{`Xong! Đã ôn ${session.reviewed()} thẻ`}</h2>}
+          <a class="btn btn-chalk mt-6 h-12 text-base" href={href({ name: 'home' })}>Về trang chủ</a>
+        </Board>
       </section>
     );
   }
@@ -48,31 +53,36 @@ export function Flashcards({ lessonId }: { lessonId?: string }) {
   };
 
   return (
-    <section class="card">
-      <p>Còn {session.remaining()} thẻ</p>
-      <WordFront word={word} />
+    <section class="screen">
+      <Board progress={session.reviewed() / (session.reviewed() + session.remaining())}>
+        <p class="mb-4 text-chalk/80">Còn {session.remaining()} thẻ</p>
+        <WordBoard word={word} />
+      </Board>
+      {flipped && (
+        <div class="reveal border-b border-base-300 pb-5">
+          <p class="text-2xl leading-snug font-bold">{word.meaning_vi}</p>
+          {word.synonyms.length > 0 && <p class="mt-1 text-base-content/75">{`Đồng nghĩa: ${word.synonyms.join(', ')}`}</p>}
+        </div>
+      )}
+      <WordEnglish word={word} />
+      {flipped && word.dict.definitions.length > 0 && (
+        <details>
+          <summary class="flex min-h-11 cursor-pointer items-center underline underline-offset-4">Xem thêm trong từ điển</summary>
+          <ul class="list-disc space-y-1 pl-5" lang="en">{word.dict.definitions.map((d, i) => <li key={i}>{d}</li>)}</ul>
+          {word.dict.example && <p class="mt-2 text-base-content/75" lang="en">{word.dict.example}</p>}
+          <small class="mt-2 block text-base-content/75">Nguồn: Wiktionary (CC BY-SA 3.0)</small>
+        </details>
+      )}
       {!flipped ? (
-        <div class="row">
-          <button type="button" onClick={() => setFlipped(true)}>Lật thẻ</button>
-          <button type="button" onClick={known}>Đã biết</button>
+        <div class="actions grid-cols-[1fr_2fr]">
+          <button type="button" class="btn btn-outline h-13 border-base-300 text-base font-normal" onClick={known}>Đã biết</button>
+          <button type="button" class="btn btn-primary h-13 text-base" onClick={() => setFlipped(true)}>Lật thẻ</button>
         </div>
       ) : (
-        <div class="back">
-          <p class="meaning">{word.meaning_vi}</p>
-          {word.synonyms.length > 0 && <p>{`Đồng nghĩa: ${word.synonyms.join(', ')}`}</p>}
-          {word.dict.definitions.length > 0 && (
-            <details>
-              <summary>Xem thêm trong từ điển</summary>
-              <ul>{word.dict.definitions.map((d, i) => <li key={i}>{d}</li>)}</ul>
-              {word.dict.example && <p>{word.dict.example}</p>}
-              <small>Nguồn: Wiktionary (CC BY-SA 3.0)</small>
-            </details>
-          )}
-          <div class="row">
-            <button type="button" onClick={() => grade('again')}>Quên</button>
-            <button type="button" onClick={() => grade('hard')}>Khó</button>
-            <button type="button" onClick={() => grade('good')}>Nhớ</button>
-          </div>
+        <div class="actions grid-cols-3">
+          <button type="button" class="btn btn-error btn-soft h-13 text-base" onClick={() => grade('again')}>Quên</button>
+          <button type="button" class="btn btn-warning btn-soft h-13 text-base" onClick={() => grade('hard')}>Khó</button>
+          <button type="button" class="btn btn-primary h-13 text-base" onClick={() => grade('good')}>Nhớ</button>
         </div>
       )}
     </section>

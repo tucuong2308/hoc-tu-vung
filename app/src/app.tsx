@@ -1,4 +1,5 @@
-import { href, useRoute } from './router';
+import { href, useRoute, type Route } from './router';
+import { Icon } from './components/Icon';
 import { Settings } from './screens/Settings';
 import { Home } from './screens/Home';
 import { LessonView } from './screens/LessonView';
@@ -7,16 +8,49 @@ import { Matching } from './screens/Matching';
 import { Spelling } from './screens/Spelling';
 import { Pronounce } from './screens/Pronounce';
 
+const TITLES: Record<Exclude<Route['name'], 'home'>, string> = {
+  settings: 'Cài đặt',
+  review: 'Ôn tập hôm nay',
+  lesson: 'Bài học',
+  cards: 'Flashcard',
+  match: 'Nối từ',
+  spell: 'Nghe-viết',
+  speak: 'Phát âm',
+};
+
+function TopBar({ route }: { route: Route }) {
+  const parent: Route = route.name === 'cards' || route.name === 'match' || route.name === 'spell' || route.name === 'speak'
+    ? { name: 'lesson', id: route.id }
+    : { name: 'home' };
+  return (
+    <header class="topbar">
+      <div class="mx-auto flex h-14 w-full max-w-xl items-center gap-1 px-2">
+        {route.name === 'home' ? (
+          <>
+            <a class="flex-1 px-2 text-lg font-bold" href={href({ name: 'home' })}>Học từ vựng</a>
+            <a class="grid size-11 place-items-center" href={href({ name: 'settings' })} aria-label="Cài đặt">
+              <Icon name="icon-[lucide--settings]" class="size-6" />
+            </a>
+          </>
+        ) : (
+          <>
+            <a class="grid size-11 place-items-center" href={href(parent)} aria-label="Quay lại">
+              <Icon name="icon-[lucide--chevron-left]" class="size-7" />
+            </a>
+            <h1 class="text-lg font-bold">{TITLES[route.name]}</h1>
+          </>
+        )}
+      </div>
+    </header>
+  );
+}
+
 export function App() {
   const route = useRoute();
-  // Other screens arrive in later tasks; until then they show a placeholder.
   return (
     <div class="app">
-      <header class="topbar">
-        <a class="brand" href={href({ name: 'home' })}>Học từ vựng</a>
-        <a class="gear" href={href({ name: 'settings' })} aria-label="Cài đặt">⚙</a>
-      </header>
-      <main>
+      <TopBar route={route} />
+      <main class="page">
         {route.name === 'settings' ? <Settings />
           : route.name === 'lesson' ? <LessonView lessonId={route.id} />
           : route.name === 'review' ? <Flashcards />
@@ -24,8 +58,7 @@ export function App() {
           : route.name === 'match' ? <Matching lessonId={route.id} />
           : route.name === 'spell' ? <Spelling lessonId={route.id} />
           : route.name === 'speak' ? <Pronounce lessonId={route.id} />
-          : route.name === 'home' ? <Home />
-          : <p>Màn hình này sẽ có ở bước sau.</p>}
+          : <Home />}
       </main>
     </div>
   );

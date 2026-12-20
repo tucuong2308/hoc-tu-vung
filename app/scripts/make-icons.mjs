@@ -1,4 +1,4 @@
-// Writes simple PNG icons (blue background, white card) with no external dependencies.
+// Writes simple PNG icons (board green background, white card) with no external dependencies.
 import { deflateSync, crc32 } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,7 +17,7 @@ function chunk(type, data) {
 }
 
 function png(size, scale) {
-  const bg = [0x1f, 0x6f, 0xeb];
+  const bg = [0x1f, 0x51, 0x40];
   const w = size * scale * 0.6; // card width
   const h = w * 0.7;
   const x0 = (size - w) / 2, y0 = (size - h) / 2, r = size * scale * 0.06;
@@ -33,8 +33,8 @@ function png(size, scale) {
     raw[y * row] = 0;
     for (let x = 0; x < size; x++) {
       let c = inCard(x, y) ? [255, 255, 255] : bg;
-      // a blue line on the card, like a text line
-      if (inCard(x, y) && y > y0 + h * 0.4 && y < y0 + h * 0.5 && x > x0 + w * 0.15 && x < x0 + w * 0.85) c = bg;
+      // a yellow chalk line on the card, like a highlighted word
+      if (inCard(x, y) && y > y0 + h * 0.4 && y < y0 + h * 0.5 && x > x0 + w * 0.15 && x < x0 + w * 0.85) c = [0xff, 0xd7, 0x5e];
       raw.set(c, y * row + 1 + x * 3);
     }
   }

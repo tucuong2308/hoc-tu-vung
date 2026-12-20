@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStoreState } from '../hooks';
 import { href } from '../router';
 import { buildRound } from '../matching';
+import { Board } from '../components/Board';
 
 export function Matching({ lessonId, rng = Math.random }: { lessonId: string; rng?: () => number }) {
   const state = useStoreState();
@@ -15,9 +16,11 @@ export function Matching({ lessonId, rng = Math.random }: { lessonId: string; rn
 
   if (round.pairs.length === 0) {
     return (
-      <section>
-        <p>Bài này chưa đủ từ đồng nghĩa để nối.</p>
-        <a class="btn" href={href({ name: 'lesson', id: lessonId })}>Quay lại bài</a>
+      <section class="screen">
+        <Board>
+          <p class="lyric">Bài này chưa đủ từ đồng nghĩa để nối.</p>
+          <a class="btn btn-chalk mt-6 h-12 text-base" href={href({ name: 'lesson', id: lessonId })}>Quay lại bài</a>
+        </Board>
       </section>
     );
   }
@@ -35,11 +38,25 @@ export function Matching({ lessonId, rng = Math.random }: { lessonId: string; rn
     setLeft(null);
   };
   const cls = (name: string, isMatched: boolean, extra = '') =>
-    ['match-btn', extra, isMatched ? 'matched disabled' : '', shaking.includes(name) ? 'shake' : ''].filter(Boolean).join(' ');
+    ['tile', extra, isMatched ? 'matched' : '', shaking.includes(name) ? 'shake' : ''].filter(Boolean).join(' ');
   return (
-    <section>
-      <div class="match">
-        <div class="col">
+    <section class="screen">
+      <Board progress={matched.length / round.pairs.length}>
+        {finished ? (
+          <>
+            <h2 class="lyric font-bold">Hoàn thành!</h2>
+            <div class="mt-6 flex flex-wrap gap-2">
+              <button type="button" class="btn btn-chalk h-12 text-base"
+                onClick={() => { setRound(buildRound(words, 5, rng)); setMatched([]); setLeft(null); }}>Lượt mới</button>
+              <a class="btn btn-ghost h-12 text-base font-normal" href={href({ name: 'lesson', id: lessonId })}>Về bài học</a>
+            </div>
+          </>
+        ) : (
+          <p class="text-lg leading-snug">Chọn một từ bên trái, rồi chọn từ đồng nghĩa ở bên phải.</p>
+        )}
+      </Board>
+      <div class="grid grid-cols-2 gap-3" lang="en">
+        <div class="flex flex-col gap-2">
           {round.pairs.map((p) => {
             const m = matched.includes(p.right);
             return (
@@ -48,7 +65,7 @@ export function Matching({ lessonId, rng = Math.random }: { lessonId: string; rn
             );
           })}
         </div>
-        <div class="col">
+        <div class="flex flex-col gap-2">
           {round.rights.map((r) => {
             const m = matched.includes(r);
             return (
@@ -58,12 +75,6 @@ export function Matching({ lessonId, rng = Math.random }: { lessonId: string; rn
           })}
         </div>
       </div>
-      {finished && (
-        <div>
-          <h2>Hoàn thành!</h2>
-          <button type="button" onClick={() => { setRound(buildRound(words, 5, rng)); setMatched([]); setLeft(null); }}>Lượt mới</button>
-        </div>
-      )}
     </section>
   );
 }

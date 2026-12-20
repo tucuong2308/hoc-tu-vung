@@ -1,24 +1,34 @@
-import { splitHighlight } from '../highlight';
 import type { Word } from '../types';
 import { AudioButton } from './AudioButton';
+import { Lyric } from './Lyric';
 
-// A zero-width space keeps the highlighted headword in the context line from duplicating the headword's own text node.
-export function WordFront({ word }: { word: Word }) {
+/** Board side of a card: the line it came from, then the word and how it sounds. */
+export function WordBoard({ word }: { word: Word }) {
   return (
-    <div class="word-front">
-      <p>
-        <strong class="headword">{word.headword}</strong> <span>({word.pos})</span> <span>{word.ipa}</span>{' '}
-        <AudioButton text={word.headword} url={word.audio_url} />
-      </p>
-      <p>{word.definition_en}</p>
-      <p>
-        <span>VD: {word.example_en}</span> <AudioButton text={word.example_en} />
-      </p>
-      <p>
-        Trong bài:{' '}
-        {splitHighlight(word.context_line, [word.surface, word.headword]).map((part, i) =>
-          part.hit ? <strong key={i}>{part.text.toLowerCase() === word.headword.toLowerCase() ? `${part.text}\u200b` : part.text}</strong> : <span key={i}>{part.text}</span>)}
-      </p>
+    <div class="flex flex-col gap-5">
+      <Lyric word={word} />
+      <div class="flex items-end justify-between gap-3">
+        <div class="min-w-0">
+          <strong class="block text-4xl leading-tight break-words" lang="en">{word.headword}</strong>
+          <p class="mt-1 text-chalk/80"><span lang="en">{word.ipa}</span> <span class="ml-1">({word.pos})</span></p>
+        </div>
+        <AudioButton text={word.headword} url={word.audio_url} size="lg" />
+      </div>
+    </div>
+  );
+}
+
+/** English definition and example sentence. */
+export function WordEnglish({ word }: { word: Word }) {
+  return (
+    <div class="flex flex-col gap-3" lang="en">
+      <p class="text-lg leading-snug">{word.definition_en}</p>
+      {word.example_en && (
+        <div class="flex items-start justify-between gap-3 border-l-2 border-base-300 pl-3">
+          <p class="text-base-content/75">{word.example_en}</p>
+          <AudioButton text={word.example_en} label="Nghe câu ví dụ" />
+        </div>
+      )}
     </div>
   );
 }
